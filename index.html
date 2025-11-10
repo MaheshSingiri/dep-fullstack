@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Tracker</title>
+
+  <style>
+    :root {
+      --primary: #007bff;
+      --bg: #f5f7fa;
+      --card-bg: #ffffff;
+      --text-dark: #333;
+      --border: #ddd;
+      --radius: 10px;
+    }
+
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background-color: var(--bg);
+      margin: 0;
+      padding: 0;
+      color: var(--text-dark);
+    }
+
+    header {
+      background-color: var(--primary);
+      color: white;
+      text-align: center;
+      padding: 20px;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    main {
+      max-width: 900px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+      margin-bottom: 25px;
+    }
+
+    h2 {
+      margin-top: 0;
+      border-left: 5px solid var(--primary);
+      padding-left: 10px;
+    }
+
+    input, select, button {
+      padding: 8px 10px;
+      margin: 5px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 14px;
+    }
+
+    button {
+      background-color: var(--primary);
+      color: white;
+      cursor: pointer;
+      transition: 0.3s;
+      border: none;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    th {
+      background-color: #f0f3f7;
+    }
+
+    tr:hover {
+      background-color: #f9fbfc;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    @media (max-width: 600px) {
+      input, select, button {
+        width: 100%;
+      }
+
+      .filters {
+        flex-direction: column;
+      }
+
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+
+      th {
+        display: none;
+      }
+
+      td {
+        border: none;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>🧭 Task Tracker</header>
+
+  <main>
+    <!-- Add Task -->
+    <div class="card">
+      <h2>Add New Task</h2>
+      <input id="title" placeholder="Task title" />
+      <input id="description" placeholder="Description" />
+      <select id="priority">
+        <option value="Low">Low</option>
+        <option value="Medium" selected>Medium</option>
+        <option value="High">High</option>
+      </select>
+      <input id="due_date" type="date" />
+      <button onclick="addTask()">Add Task</button>
+    </div>
+
+    <!-- Filters -->
+    <div class="card">
+      <h2>Filters & Sorting</h2>
+      <div class="filters">
+        <select id="filterStatus" onchange="loadTasks()">
+          <option value="">All Status</option>
+          <option value="Open">Open</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Done">Done</option>
+        </select>
+
+        <select id="filterPriority" onchange="loadTasks()">
+          <option value="">All Priorities</option>
+          <option value="Low">Low</option>
+          <option value="Medium">Medium</option>
+          <option value="High">High</option>
+        </select>
+
+        <select id="sortBy" onchange="loadTasks()">
+          <option value="">Sort by Created</option>
+          <option value="due_date">Sort by Due Date</option>
+        </select>
+
+        <button onclick="clearFilters()">Clear</button>
+      </div>
+    </div>
+
+    <!-- Task Table -->
+    <div class="card">
+      <h2>Task List</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Description</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Due Date</th>
+          </tr>
+        </thead>
+        <tbody id="taskTable"></tbody>
+      </table>
+    </div>
+
+    <!-- Smart Insights -->
+    <div class="card">
+      <h2>💡 Smart Insights</h2>
+      <p id="insightText">Loading insights...</p>
+    </div>
+  </main>
+
+  <script>
+    const API = "https://dep-back-pvfm.onrender.com";
+
+    async function addTask() {
+      const title = document.getElementById("title").value.trim();
+      const description = document.getElementById("description").value.trim();
+      const priority = document.getElementById("priority").value;
+      const due_date = document.getElementById("due_date").value;
+
+      if (!title || !due_date) {
+        alert("Please fill in both Title and Due Date.");
+        return;
+      }
+
+      const task = { title, description, priority, due_date };
+
+      try {
+        const res = await fetch(API + "/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(task)
+        });
+        if (res.ok) {
+          await loadTasks();
+          await loadInsights();
+          document.getElementById("title").value = "";
+          document.getElementById("description").value = "";
+          document.getElementById("due_date").value = "";
+        } else {
+          alert("Failed to add task");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("Server error");
+      }
+    }
+
+    async function loadTasks() {
+      const status = document.getElementById("filterStatus").value;
+      const priority = document.getElementById("filterPriority").value;
+      const sort = document.getElementById("sortBy").value;
+
+      let url = API + "/tasks?";
+      if (status) url += `status=${status}&`;
+      if (priority) url += `priority=${priority}&`;
+      if (sort) url += `sort=${sort}`;
+
+      const res = await fetch(url);
+      const data = await res.json();
+
+      const tbody = document.getElementById("taskTable");
+      tbody.innerHTML = "";
+
+      data.forEach((t) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${t.title}</td>
+          <td>${t.description || ""}</td>
+          <td>${t.priority}</td>
+          <td>
+            <select onchange="updateTask(${t.id}, this.value, null)">
+              <option ${t.status === "Open" ? "selected" : ""}>Open</option>
+              <option ${t.status === "In Progress" ? "selected" : ""}>In Progress</option>
+              <option ${t.status === "Done" ? "selected" : ""}>Done</option>
+            </select>
+          </td>
+          <td>${t.due_date}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function updateTask(id, status, priority) {
+      const body = {};
+      if (status) body.status = status;
+      if (priority) body.priority = priority;
+
+      const res = await fetch(API + "/tasks/" + id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (res.ok) await loadInsights();
+    }
+
+    async function loadInsights() {
+      const res = await fetch(API + "/insights");
+      const data = await res.json();
+      document.getElementById("insightText").innerText = data.summary;
+    }
+
+    function clearFilters() {
+      document.getElementById("filterStatus").value = "";
+      document.getElementById("filterPriority").value = "";
+      document.getElementById("sortBy").value = "";
+      loadTasks();
+    }
+
+    // Initialize app
+    loadTasks();
+    loadInsights();
+  </script>
+</body>
+</html>
